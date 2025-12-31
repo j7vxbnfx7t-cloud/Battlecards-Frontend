@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flex Cards</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(180deg, #1a0033, #000);
+    color: white;
+    height: 100vh;
+    overflow-y: auto;
+    padding-top: 140px;
+    padding-bottom: 80px;
+}
+
+header {
+    text-align: center;
+    padding: 15px;
+    font-size: 22px;
+    font-weight: bold;
+    background: #240046;
+}
+
+.page {
+    display: none;
+    padding: 15px;
+    padding-bottom: 120px; /* space for nav */
+}
+
+.page.active {
+    display: block;
+}
+
+.pack {
+    width: 100%;
+    padding: 18px;
+    margin: 10px 0;
+    font-size: 18px;
+    border-radius: 14px;
+    border: none;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    position: relative;
+    z-index: 5;
+}
+
+.common { background: #7f8c8d; }
+.uncommon { background: #2ecc71; }
+.rare { background: #3498db; }
+.epic { background: #9b59b6; }
+.legendary { background: #f1c40f; color: black; }
+.mythical { background: #e84393; }
+.ultra { background: #ff6f00; }
+.diamond { background: #00cec9; color: black; }
+.angelic { background: linear-gradient(90deg, gold, white); color: black; }
+.eternal { background: linear-gradient(90deg, crimson, purple); }
+.possessed { background: linear-gradient(90deg, black, red); }
+
+nav {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    height: 70px;
+    background: #12001f;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    z-index: 10;
+}
+
+nav button {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+nav button:hover {
+    color: #ff7675;
+}
+
+ul {
+    list-style: none;
+    padding: 0;
+}
+
+li {
+    padding: 10px;
+    margin: 6px 0;
+    background: #2d003f;
+    border-radius: 10px;
+}
+#globalBanner {
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fff;
+    color: #000;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-weight: bold;
+    z-index: 1002;
+    display: none;
+}
+#adminCommandBar {
+    position: fixed;
+    top: 60px;
+    left: 0;
+    width: 100%;
+    background: #1b263b;
+    padding: 10px;
+    display: flex;
+    gap: 10px;
+    z-index: 999;
+}
+#adminInput {
+    flex: 1;
+    padding: 8px;
+}
+#adminSend {
+    padding: 8px 15px;
+    cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<header>BATTLECARDS</header>
+<button id="logoutBtn" style="position: fixed; top: 10px; right: 10px; padding: 8px; border: none; border-radius: 8px; background: #ff4757; color: white; cursor: pointer; font-weight: bold;">Logout</button>
+<div id="currentUserDisplay" style="position: fixed; top: 10px; left: 10px; font-weight: bold; font-size: 16px;"></div>
+<div id="globalBanner"></div>
+
+<div id="adminCommandBar">
+    <input id="adminInput" placeholder="/globalMessage test">
+    <button id="adminSend">EXECUTE</button>
+</div>
+<!-- SHOP -->
+<div id="shop" class="page active">
+    <h2>🛒 Shop</h2>
+    <button class="pack common" onclick="openPack('commonPack')">COMMON PACK</button>
+    <button class="pack uncommon" onclick="openPack('uncommonPack')">UNCOMMON PACK</button>
+    <button class="pack rare" onclick="openPack('rarePack')">RARE PACK</button>
+    <button class="pack epic" onclick="openPack('epicPack')">EPIC PACK</button>
+    <button class="pack legendary" onclick="openPack('legendaryPack')">LEGENDARY PACK</button>
+    <button class="pack mythical" onclick="openPack('mythicalPack')">MYTHICAL PACK</button>
+    <button class="pack ultra" onclick="openPack('ultraPack')">ULTRA PACK</button>
+    <button class="pack diamond" onclick="openPack('diamondPack')">DIAMOND PACK</button>
+    <button class="pack angelic" onclick="openPack('angelicPack')">ANGELIC PACK</button>
+    <button class="pack eternal" onclick="openPack('eternalPack')">ETERNAL PACK</button>
+    <button class="pack possessed" onclick="openPack('possessedPack')">POSSESSED PACK</button>
+</div>
+
+<!-- INVENTORY -->
+<div id="inventory" class="page">
+    <h2>🎒 Inventory</h2>
+    <ul id="inventoryList"></ul>
+</div>
+
+<!-- INDEX -->
+<div id="index" class="page">
+    <h2>📖 Index</h2>
+    <p id="indexPercent">0% collected</p>
+</div>
+
+<!-- POWERS -->
+<div id="powers" class="page">
+    <h2>⚡ Powers</h2>
+    <p>Coming soon…</p>
+</div>
+
+<!-- NAV -->
+<nav>
+    <button onclick="switchPage('shop')">🛒 Shop</button>
+    <button onclick="switchPage('inventory')">🔁 Trade</button>
+    <button onclick="switchPage('powers')">⚡ Powers</button>
+    <button onclick="switchPage('index')">📖 Index</button>
+</nav>
+
+<script>
+// ================= ACCOUNT SYSTEM =================
+function getAccounts() {
+    return JSON.parse(localStorage.getItem("flexAccounts")) || {};
+}
+
+function saveAccounts(accounts) {
+    localStorage.setItem("flexAccounts", JSON.stringify(accounts));
+}
+
+function getCurrentPlayer() {
+    const username = localStorage.getItem("currentUser");
+    const accounts = getAccounts();
+    if (!username || !accounts[username]) {
+        alert("⚠ Account not found. Please sign in again.");
+        window.location.href = "account.html";
+        return null;
+    }
+    return { username, data: accounts[username] };
+}
+
+function saveCurrentPlayer(data) {
+    const username = localStorage.getItem("currentUser");
+    const accounts = getAccounts();
+    accounts[username] = data;
+    saveAccounts(accounts);
+}
+function displayCurrentUser() {
+    const currentUser = localStorage.getItem("currentUser") || "Unknown";
+    document.getElementById("currentUserDisplay").textContent = "Logged in as: " + currentUser;
+}
+
+displayCurrentUser();
+
+document.getElementById("logoutBtn").addEventListener("click", () => {
+    localStorage.removeItem("currentUser");
+    alert("Succesfully logged out!!!");
+    window.location.href = "account.html";
+});
+
+// ================= CHECK LOGIN =================
+const currentUser = localStorage.getItem("currentUser");
+if (!currentUser) {
+    alert("⚠ You must sign in first!");
+    window.location.href = "account.html";
+}
+
+
+
+// admin panel stuffings lolol
+const admins = ["taco_enjoyer36", "Le02564"];
+
+const bar = document.getElementById("adminCommandBar");
+const input = document.getElementById("adminInput");
+const button = document.getElementById("adminSend");
+const banner = document.getElementById("globalBanner");
+
+if (!admins.includes(currentUser)) {
+    bar.style.display = "none";
+}
+const BACKEND_URL = "https://4eabbef6-aa7b-4255-a3ff-b4e6a4cd125f-00-1irx72mtnv5rr.worf.replit.dev";
+async function loadGlobalMessage() {
+    try {
+        const res = await fetch(BACKEND_URL + "/banner");
+        const data = await res.json();
+
+        if (data.text && data.text.trim() !== "") {
+            banner.textContent = `${data.from}: ${data.text}`;
+            banner.style.display = "block";
+        } else {
+            banner.style.display = "none";
+        }
+    } catch (err) {
+        console.error("Failed to load global message", err);
+    }
+}
+
+setInterval(loadGlobalMessage, 3000);
+loadGlobalMessage();
+
+button.onclick = async () => {
+    const text = input.value.trim();
+    if(!text) return;
+
+    await fetch(`${BACKEND_URL}/set?from=${encodeURIComponent(currentUser)}&text=${encodeURIComponent(text)}`);
+    await fetch(`${BACKEND_URL}/banner`);
+    input.value = "";
+    loadGlobalMessage();
+};
+// ================= CARD POOLS =================
+const cardPools = {
+    common: ["Sandy the Swimmer", "Street Kid", "Basic Bot"],
+    uncommon: ["Coder Charley", "Skater Max"],
+    rare: ["Speed Demon", "Tech Wizard"],
+    epic: ["Papa Mewing", "Night Hacker"],
+    legendary: ["Golden Shivansh"],
+    mythical: ["MYTHICAL PAPA MEWING"],
+    ultra: ["ULTRA OVERLORD"],
+    diamond: ["DIAMOND KING"],
+    angelic: ["ANGELIC SERAPH"],
+    eternal: ["ETERNAL PAPA MEWING"],
+    possessed: ["POSSESSED VOID"]
+};
+
+// ================= PACKS (ONE RARITY PER PACK) =================
+const packs = {
+    commonPack: "common",
+    uncommonPack: "uncommon",
+    rarePack: "rare",
+    epicPack: "epic",
+    legendaryPack: "legendary",
+    mythicalPack: "mythical",
+    ultraPack: "ultra",
+    diamondPack: "diamond",
+    angelicPack: "angelic",
+    eternalPack: "eternal",
+    possessedPack: "possessed"
+};
+
+// ================= OPEN PACK =================
+function openPack(packName) {
+    const playerObj = getCurrentPlayer();
+    if (!playerObj) return; // safety check
+    const player = playerObj.data;
+
+    const rarity = packs[packName];
+    const pool = cardPools[rarity];
+    const card = pool[Math.floor(Math.random() * pool.length)];
+
+    player.cards.push(card);
+    player.index[card] = true;
+
+    saveCurrentPlayer(player);
+    renderInventory();
+    renderIndex();
+
+    alert(`🎉 You pulled a ${rarity.toUpperCase()} card: ${card}`);
+}
+
+// ================= RENDER =================
+function renderInventory() {
+    const list = document.getElementById("inventoryList");
+    list.innerHTML = "";
+    const player = getCurrentPlayer().data;
+
+    const counts = {};
+    player.cards.forEach(card => {
+        counts[card] = (counts[card] || 0) + 1;
+    });
+
+    for(const card in counts) {
+        const li = document.createElement("li");
+        li.textContent = counts[card] > 1 ? `${card} x${counts[card]}` : card;
+        list.appendChild(li);
+    }
+}
+
+function renderIndex() {
+    const allCards = Object.values(cardPools).flat();
+    const collected = Object.keys(getCurrentPlayer().data.index).length;
+    const percent = Math.floor((collected / allCards.length) * 100);
+    document.getElementById("indexPercent").textContent =
+        percent + "% collected";
+}
+
+// ================= NAVIGATION =================
+function switchPage(page) {
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.getElementById(page).classList.add("active");
+}
+
+// ================= INIT =================
+renderInventory();
+renderIndex();
+</script>
+
+</body>
+</html>
